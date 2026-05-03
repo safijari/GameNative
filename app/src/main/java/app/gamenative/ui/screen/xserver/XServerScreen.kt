@@ -447,7 +447,8 @@ fun XServerScreen(
         }
     }
     var isKeyboardVisible = false
-    var areControlsVisible by remember { mutableStateOf(false) }
+    var areControlsVisible by rememberSaveable { mutableStateOf(false) }
+    var userOverrodeControlsVisibility by rememberSaveable { mutableStateOf(false) }
     var isDisableMouseInput by remember(container.id) { mutableStateOf(container.isDisableMouseInput) }
     var isEditMode by remember { mutableStateOf(false) }
     var gameRoot by remember { mutableStateOf<View?>(null) }
@@ -1029,6 +1030,7 @@ fun XServerScreen(
             }
 
             QuickMenuAction.INPUT_CONTROLS -> {
+                userOverrodeControlsVisibility = true
                 if (areControlsVisible) {
                     if (PrefManager.usageAnalyticsEnabled) PostHog.capture(event = "onscreen_controller_disabled")
                     hideInputControls()
@@ -2192,11 +2194,13 @@ fun XServerScreen(
                         val hasPhysicalController = controllerManager.getDetectedDevices().isNotEmpty()
 
                         // Determine if controls should be shown based on priority:
+                        // 0. If user manually toggled → respect their choice
                         // 1. If touchscreen mode is true → always hide
                         // 2. Else if physical controller detected → hide
                         // 3. Else if physical mouse/keyboard detected → hide
                         // 4. Else → show
                         val shouldShowControls = when {
+                            userOverrodeControlsVisibility -> areControlsVisible
                             container.isTouchscreenMode -> false
                             hasPhysicalController -> false
                             hasPhysicalKeyboard || hasPhysicalMouse -> false
